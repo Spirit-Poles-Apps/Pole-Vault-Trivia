@@ -107,6 +107,32 @@ export async function joinPoolById(
   return { pool: pool as Pool, player: player as Player };
 }
 
+const RECENT_KEY = "bar-exam-recent-questions";
+const RECENT_MAX = 180;
+
+function loadRecentQuestionIds(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberQuestionId(id: string) {
+  try {
+    const next = [...loadRecentQuestionIds().filter((x) => x !== id), id].slice(-RECENT_MAX);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode: skip */
+  }
+}
+
+function pick<T extends { difficulty: string }>(list: T[], want: string): T[] | null {
+  const at = list.filter((q) => q.difficulty === want);
+  return at.length ? at : null;
+}
+
 /** Pick an unused question at the right difficulty for this round. */
 export async function pickNextQuestion(
   roundNumber: number,
@@ -116,10 +142,15 @@ export async function pickNextQuestion(
   const want = difficultyForRound(roundNumber, totalRounds);
   const { data, error } = await supabase.from("questions_public").select("id, difficulty");
   if (error || !data || data.length === 0) throw new Error("No questions available.");
+  // Never repeat inside a game. Across games on this device, prefer questions
+  // not seen recently; if a level runs short, fall back step by step (never run dry).
+  const recent = new Set(loadRecentQuestionIds());
   const unused = data.filter((q) => !excludeIds.includes(q.id));
-  const atLevel = unused.filter((q) => q.difficulty === want);
-  const pool = atLevel.length ? atLevel : unused.length ? unused : data; // never run dry
+  const fresh = unused.filter((q) => !recent.has(q.id));
+  const pool =
+    pick(fresh, want) ?? pick(unused, want) ?? (fresh.length ? fresh : null) ?? (unused.length ? unused : data);
   const q = pool[Math.floor(Math.random() * pool.length)];
+  rememberQuestionId(q.id);
   const difficulty = (["easy", "medium", "hard"].includes(q.difficulty) ? q.difficulty : want) as Difficulty;
   return { id: q.id, difficulty };
 }
