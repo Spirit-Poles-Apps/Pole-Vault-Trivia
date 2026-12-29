@@ -4,6 +4,7 @@ import { Frame } from "../components/Frame";
 import { useLeaderboard } from "../hooks/useLeaderboard";
 import { ROUND_TYPE_ORDER, ROUND_TYPES, type RoundType } from "../constants";
 import type { BoardData } from "../types";
+import { useBodyTheme } from "../lib/useBodyTheme";
 
 interface AllTimeBoardScreenProps {
   /** Which round length to show first. */
@@ -23,6 +24,7 @@ function openingDate(iso: string) {
 }
 
 export function AllTimeBoardScreen({ roundType, finished, onBack, onPlayAgain }: AllTimeBoardScreenProps) {
+  useBodyTheme("bg-finish");
   const [tab, setTab] = useState<RoundType>(roundType);
   const [data, setData] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(true);

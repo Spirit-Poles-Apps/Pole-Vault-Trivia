@@ -1,7 +1,9 @@
 import { Frame } from "../components/Frame";
 import { SOCIAL_LINKS } from "../links";
+import { useBodyTheme } from "../lib/useBodyTheme";
 
 export function ThanksScreen({ onNext }: { onNext: () => void }) {
+  useBodyTheme("bg-finish");
   return (
     <Frame badge="Final" still right="Thanks">
       <p className="kicker">Good vaulting</p>

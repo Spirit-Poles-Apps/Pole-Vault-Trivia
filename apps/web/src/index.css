@@ -489,3 +489,13 @@ button.list-row:hover:not(:disabled) { background: rgba(228, 0, 124, 0.08); }
 a.social-row { text-decoration: none; color: inherit; }
 a.social-row:hover { background: rgba(228, 0, 124, 0.12); }
 a.social-row:focus-visible { outline: 2px solid var(--magenta); outline-offset: -2px; }
+
+/* Scoreboard, social and merch screens use a different (black and white) photo. */
+body.bg-finish {
+  background:
+    linear-gradient(180deg, rgba(9, 9, 10, 0.5) 0%, rgba(9, 9, 10, 0.82) 38%, rgba(9, 9, 10, 0.96) 80%),
+    url("/images/finish-bg.jpg") 38% 25% / cover no-repeat,
+    linear-gradient(180deg, var(--night-2), var(--night) 55%);
+  background-color: var(--night);
+  background-attachment: fixed;
+}

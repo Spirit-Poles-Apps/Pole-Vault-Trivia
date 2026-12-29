@@ -1,7 +1,9 @@
 import { Frame } from "../components/Frame";
 import { MERCH_URL } from "../links";
+import { useBodyTheme } from "../lib/useBodyTheme";
 
 export function MerchScreen({ onDone }: { onDone: () => void }) {
+  useBodyTheme("bg-finish");
   return (
     <Frame badge="Final" still right="UCS Spirit">
       <p className="kicker">Rep the brand</p>

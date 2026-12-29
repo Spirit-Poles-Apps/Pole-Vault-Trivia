@@ -3,6 +3,7 @@ import { useLeaderboard } from "../hooks/useLeaderboard";
 import { Frame } from "../components/Frame";
 import { barHeight, fmtHeight } from "../lib/height";
 import type { LeaderboardRow, Player } from "../types";
+import { useBodyTheme } from "../lib/useBodyTheme";
 
 interface LeaderboardScreenProps {
   poolId: string;
@@ -14,6 +15,7 @@ interface LeaderboardScreenProps {
 
 /** Pool play results: who won and what everyone scored. (Solo goes to the all-time board.) */
 export function LeaderboardScreen({ poolId, players, meId, totalRounds, onPlayAgain }: LeaderboardScreenProps) {
+  useBodyTheme("bg-finish");
   const { rows } = useLeaderboard(poolId);
   const sorted = useMemo(
     () => [...rows].sort((a, b) => Number(b.total_points) - Number(a.total_points)),
