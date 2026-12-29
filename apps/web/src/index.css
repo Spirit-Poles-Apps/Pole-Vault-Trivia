@@ -516,3 +516,7 @@ body.bg-merch {
 .level-guide li { font-size: 12px; color: var(--stone); padding: 4px 8px; border-left: 2px solid transparent; }
 .level-guide li b { font-family: var(--font-mono); color: var(--ivory); margin-right: 6px; }
 .level-guide li.on { border-left-color: var(--magenta); background: rgba(228, 0, 124, 0.16); color: var(--ivory); }
+
+.label-sub { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; opacity: 0.85; }
+.soc-ico { width: 26px; height: 26px; object-fit: contain; flex: none; margin-right: 12px; }
+a.social-row { align-items: center; }

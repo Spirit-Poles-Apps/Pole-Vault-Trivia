@@ -24,7 +24,7 @@ export function HeightPicker({ value, onChange, totalRounds }: HeightPickerProps
     <div className="picker">
       <div className="picker-top">
         <label className="label" htmlFor="opening-height">
-          Your opening height
+          Your opening height <span className="label-sub">(question difficulty)</span>
         </label>
         <output className="picker-value" htmlFor="opening-height" aria-live="polite">
           {fmtHeight(value)}
