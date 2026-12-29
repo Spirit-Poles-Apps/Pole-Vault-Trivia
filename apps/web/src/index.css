@@ -484,3 +484,8 @@ button.list-row:hover:not(:disabled) { background: rgba(228, 0, 124, 0.08); }
   *, *::before { transition: none !important; animation: none !important; }
   .ticker > span { padding-left: 20px; }
 }
+
+/* End-of-game social links */
+a.social-row { text-decoration: none; color: inherit; }
+a.social-row:hover { background: rgba(228, 0, 124, 0.12); }
+a.social-row:focus-visible { outline: 2px solid var(--magenta); outline-offset: -2px; }

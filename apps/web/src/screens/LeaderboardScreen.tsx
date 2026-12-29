@@ -89,7 +89,7 @@ export function LeaderboardScreen({ poolId, players, meId, totalRounds, onPlayAg
       </p>
 
       <button className="btn btn-primary btn-block" style={{ marginTop: "auto" }} onClick={onPlayAgain}>
-        Play again
+        Continue
       </button>
     </Frame>
   );

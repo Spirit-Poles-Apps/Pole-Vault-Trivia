@@ -7,6 +7,8 @@ import { AllTimeBoardScreen } from "./screens/AllTimeBoardScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { QuestionScreen } from "./screens/QuestionScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
+import { ThanksScreen } from "./screens/ThanksScreen";
+import { MerchScreen } from "./screens/MerchScreen";
 import { createRound, createSoloSession, leaveLobby as leaveLobbyRpc } from "./lib/poolActions";
 import { DEFAULT_ROUND_TYPE, SESSION_STORAGE_KEY, type RoundType } from "./constants";
 import type { Session } from "./types";
@@ -105,6 +107,8 @@ function GameShell({
   const isHost = hostPlayerId === session.player.id;
   const isSolo = pool.max_players === 1;
   const totalRounds = pool.total_rounds ?? 8; // pools from before round lengths existed are 8-question games
+  // After the results screen: thanks + social links, then the merch page, then home.
+  const [outro, setOutro] = useState<"results" | "social" | "merch">("results");
   const askedQuestionIds = rounds.map((r) => r.question_id);
 
   async function startGame() {
@@ -183,6 +187,14 @@ function GameShell({
     );
   }
 
+  if (pool.status === "finished" && outro === "social") {
+    return <ThanksScreen onNext={() => setOutro("merch")} />;
+  }
+
+  if (pool.status === "finished" && outro === "merch") {
+    return <MerchScreen onDone={onLeave} />;
+  }
+
   if (pool.status === "finished") {
     // Solo players land on the all-time board; pool players see who won.
     if (isSolo) {
@@ -190,7 +202,7 @@ function GameShell({
         <AllTimeBoardScreen
           roundType={pool.round_type ?? DEFAULT_ROUND_TYPE}
           finished={{ poolId: pool.id, playerId: me.id }}
-          onPlayAgain={onLeave}
+          onPlayAgain={() => setOutro("social")}
         />
       );
     }
@@ -200,7 +212,7 @@ function GameShell({
         players={playersWithMe}
         meId={me.id}
         totalRounds={totalRounds}
-        onPlayAgain={onLeave}
+        onPlayAgain={() => setOutro("social")}
       />
     );
   }

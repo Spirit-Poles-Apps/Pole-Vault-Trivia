@@ -213,7 +213,7 @@ export function AllTimeBoardScreen({ roundType, finished, onBack, onPlayAgain }:
 
       {onPlayAgain && (
         <button className="btn btn-primary btn-block" style={{ marginTop: "auto" }} onClick={onPlayAgain}>
-          Play again
+          Continue
         </button>
       )}
       {onBack && !onPlayAgain && (
