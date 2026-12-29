@@ -32,8 +32,10 @@ body {
      apps/web/public/images/sandi-morris.jpg. Until it's there, only the
      night-stadium gradients below show. The dark layer keeps text readable. */
   background:
-    linear-gradient(180deg, rgba(9, 9, 10, 0.1) 0%, rgba(9, 9, 10, 0.42) 40%, rgba(9, 9, 10, 0.9) 85%),
-    url("/images/sandi-morris-phone.jpg") center top / cover no-repeat,
+    linear-gradient(180deg, rgba(9, 9, 10, 0.5) 0%, rgba(9, 9, 10, 0.82) 38%, rgba(9, 9, 10, 0.96) 80%),
+    url("/images/sandi-morris.jpg") center 18% / cover no-repeat,
+    radial-gradient(70% 40% at 12% -6%, rgba(255, 248, 230, 0.16), transparent 60%),
+    radial-gradient(70% 40% at 92% -8%, rgba(255, 248, 230, 0.11), transparent 55%),
     linear-gradient(180deg, var(--night-2), var(--night) 55%);
   background-color: var(--night);
   background-attachment: fixed;
@@ -46,18 +48,6 @@ h1, h2, h3, p { margin: 0; }
 p { line-height: 1.55; }
 
 /* ---------- app frame ---------- */
-/* Wide screens: put the full photo beside the game column so she is not behind it. */
-@media (min-width: 760px) {
-  body {
-    background:
-      linear-gradient(90deg, #09090a 0%, #09090a 58%, rgba(9, 9, 10, 0.2) 82%, rgba(9, 9, 10, 0.08) 100%),
-      url("/images/sandi-morris.jpg") right top / auto 100% no-repeat,
-      linear-gradient(180deg, var(--night-2), var(--night) 55%);
-    background-color: var(--night);
-    background-attachment: fixed;
-  }
-}
-
 .app {
   min-height: 100%;
   max-width: 460px;
