@@ -499,3 +499,13 @@ body.bg-finish {
   background-color: var(--night);
   background-attachment: fixed;
 }
+
+/* Merch screen has its own black and white photo. */
+body.bg-merch {
+  background:
+    linear-gradient(180deg, rgba(9, 9, 10, 0.4) 0%, rgba(9, 9, 10, 0.78) 40%, rgba(9, 9, 10, 0.95) 80%),
+    url("/images/merch-bg.jpg") 45% 15% / cover no-repeat,
+    linear-gradient(180deg, var(--night-2), var(--night) 55%);
+  background-color: var(--night);
+  background-attachment: fixed;
+}
