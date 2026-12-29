@@ -16,12 +16,11 @@ interface FrameProps {
 }
 
 const TICKER_ITEMS = [
-  "UCS Spirit",
-  "Vaulting poles since 1987",
-  "Aerospace-grade fiberglass",
+  "UCS Spirit Vaulting Poles",
+  "40 Years of Excellence",
+  "1 Pole - Every Record - Since 1987",
   "National Pole Vault Summit",
-  "Reno, Nevada",
-  "Fly high",
+  "Fly High",
 ];
 
 /** Shared screen chrome: broadcast bug on top, optional fact ticker below. */
