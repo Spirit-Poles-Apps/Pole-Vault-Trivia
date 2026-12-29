@@ -6,7 +6,7 @@ import { useBodyTheme } from "../lib/useBodyTheme";
 // sheet has no Facebook or YouTube marks, so those two are simple pink line
 // icons drawn to match. Swap in official art by replacing the SVGs below.
 function SocialIcon({ name }: { name: string }) {
-  if (name === "Instagram") return <img className="soc-ico" src="/images/social/instagram.png" alt="" />;
+  if (name.includes("Instagram")) return <img className="soc-ico" src="/images/social/instagram.png" alt="" />;
   if (name === "X") return <img className="soc-ico" src="/images/social/twitter.png" alt="" />;
   if (name === "Facebook")
     return (
