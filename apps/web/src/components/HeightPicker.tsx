@@ -4,18 +4,19 @@ import {
   OPENING_MIN_CM,
   OPENING_PRESETS,
   OPENING_STEP_CM,
-  TOTAL_ROUNDS,
 } from "../constants";
 import { fmtHeight } from "../lib/height";
 
 interface HeightPickerProps {
   value: number;
   onChange: (cm: number) => void;
+  /** Questions in the chosen round length (8, 15 or 20). */
+  totalRounds: number;
 }
 
-export function HeightPicker({ value, onChange }: HeightPickerProps) {
+export function HeightPicker({ value, onChange, totalRounds }: HeightPickerProps) {
   const fill = ((value - OPENING_MIN_CM) / (OPENING_MAX_CM - OPENING_MIN_CM)) * 100;
-  const perfect = value + TOTAL_ROUNDS * BAR_RAISE_CM;
+  const perfect = value + totalRounds * BAR_RAISE_CM;
 
   return (
     <div className="picker">

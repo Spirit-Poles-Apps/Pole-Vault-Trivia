@@ -1,9 +1,14 @@
+import type { RoundType } from "./constants";
+
 export interface Pool {
   id: string;
   code: string;
   name: string;
   status: "waiting" | "active" | "finished";
   max_players: number;
+  /** Speed (8) / Regular (15) / Advanced (20). Older pools are Speed. */
+  round_type: RoundType;
+  total_rounds: number;
   created_at: string;
 }
 
@@ -11,8 +16,32 @@ export interface OpenPool {
   id: string;
   code: string;
   max_players: number;
+  round_type: RoundType;
+  total_rounds: number;
   created_at: string;
   player_count: number;
+}
+
+/** What the all-time board screen asks the database for (see alltime_board in 0009). */
+export interface BoardEntry {
+  rank: number;
+  name: string;
+  score: number;
+  correct: number;
+  played_at?: string;
+  me?: boolean;
+}
+export interface BoardData {
+  live: boolean;
+  launch_at: string;
+  round_type: RoundType;
+  rounds_played?: number;
+  rounds_played_all?: number;
+  top_score?: number;
+  average_score?: number;
+  ranked?: number;
+  top?: BoardEntry[];
+  me?: (BoardEntry & { total_rounds: number; ranked: number }) | null;
 }
 
 export interface Player {

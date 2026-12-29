@@ -1,14 +1,34 @@
-export const TOTAL_ROUNDS = 8;
-// Time per question. All levels get 20 seconds for now; kept per level so it
-// can be tuned later without touching the game code.
-export type Difficulty = "easy" | "medium" | "hard";
-export const SECONDS_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 20, medium: 20, hard: 20 };
+// ---- Round lengths ----
+// The player picks one before a game. The all-time board keeps a separate
+// ranking for each. (The database only accepts exactly these three pairs.)
+export type RoundType = "speed" | "regular" | "advanced";
+export const ROUND_TYPES: Record<RoundType, { label: string; short: string; questions: number }> = {
+  speed: { label: "Speed round", short: "Speed", questions: 8 },
+  regular: { label: "Regular round", short: "Regular", questions: 15 },
+  advanced: { label: "Advanced round", short: "Advanced", questions: 20 },
+};
+export const ROUND_TYPE_ORDER: RoundType[] = ["speed", "regular", "advanced"];
+export const DEFAULT_ROUND_TYPE: RoundType = "speed";
+export const ROUND_TYPE_STORAGE_KEY = "trivia_round_type";
 
-/** Questions get harder as the bar goes up: rounds 1-4 easy, 5-7 medium, 8 expert. */
-export function difficultyForRound(roundNumber: number): Difficulty {
-  if (roundNumber <= 4) return "easy";
-  if (roundNumber <= 7) return "medium";
-  return "hard";
+// Time per question. All levels get 15 seconds; kept per level so it can be
+// tuned later without touching the game code.
+export type Difficulty = "easy" | "medium" | "hard";
+export const SECONDS_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 15, medium: 15, hard: 15 };
+
+/**
+ * Questions get harder as the bar goes up: the first half of a round is easy,
+ * the last ~eighth is expert, and the middle is medium.
+ *   Speed (8):     1-4 easy, 5-7 medium, 8 expert
+ *   Regular (15):  1-8 easy, 9-13 medium, 14-15 expert
+ *   Advanced (20): 1-10 easy, 11-17 medium, 18-20 expert
+ */
+export function difficultyForRound(roundNumber: number, totalRounds: number = 8): Difficulty {
+  const easy = Math.round(totalRounds * 0.5);
+  const hard = Math.max(1, Math.round(totalRounds * 0.125));
+  if (roundNumber <= easy) return "easy";
+  if (roundNumber > totalRounds - hard) return "hard";
+  return "medium";
 }
 
 /** Pause after a right answer before the next question. */
@@ -25,11 +45,14 @@ export const POOL_TIERS: { label: string; maxPlayers: number }[] = [
   { label: "Large group (5-6)", maxPlayers: 6 },
 ];
 
-// Host can start once this many players are in, even if the pool isn't
-// full yet -- capped by the pool's actual size for small tiers like Duel.
-export function minPlayersToStart(maxPlayers: number) {
-  return Math.min(maxPlayers, 3);
-}
+// ---- Automatic pool pairing (no codes) ----
+// Pool play drops you into a waiting pool of the same round length, or opens
+// a new one. The pool starts itself: this many seconds after the latest
+// player joins (as long as at least two are in), or almost at once when full.
+export const POOL_AUTO_MAX_PLAYERS = 6;
+export const POOL_MIN_TO_START = 2;
+export const POOL_START_COUNTDOWN_S = 15;
+export const POOL_FULL_COUNTDOWN_S = 3;
 
 // ---- Opening height ("Night Final" rules) ----
 // Every player picks their own opening height. Each right answer is a clear

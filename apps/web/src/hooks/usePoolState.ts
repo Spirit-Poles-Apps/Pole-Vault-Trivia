@@ -54,7 +54,16 @@ export function usePoolState(initialPool: Pool) {
       )
       .subscribe();
 
+    // Safety net: live updates can be missed (phone sleeps, flaky wifi), so
+    // also re-check every few seconds. Cheap, and it can't be wrong.
+    const poll = setInterval(() => {
+      refetchPool();
+      refetchPlayers();
+      refetchRounds();
+    }, 3000);
+
     return () => {
+      clearInterval(poll);
       supabase.removeChannel(channel);
     };
   }, [pool.id, refetchPool, refetchPlayers, refetchRounds]);
@@ -63,5 +72,5 @@ export function usePoolState(initialPool: Pool) {
   // The player who joined earliest runs the show -- no separate host flag needed.
   const hostPlayerId = players[0]?.id;
 
-  return { pool, players, rounds, currentRound, hostPlayerId, setPool, refetchRounds };
+  return { pool, players, rounds, currentRound, hostPlayerId, setPool, refetchRounds, refetchPlayers };
 }

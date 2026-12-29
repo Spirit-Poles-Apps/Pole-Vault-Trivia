@@ -2,17 +2,19 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
 import { usePoolState } from "./hooks/usePoolState";
 import { LandingScreen } from "./screens/LandingScreen";
-import { OpenPoolsScreen } from "./screens/OpenPoolsScreen";
+import { MatchingScreen } from "./screens/MatchingScreen";
+import { AllTimeBoardScreen } from "./screens/AllTimeBoardScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
 import { QuestionScreen } from "./screens/QuestionScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
-import { createRound, createSoloSession } from "./lib/poolActions";
-import { SESSION_STORAGE_KEY } from "./constants";
+import { createRound, createSoloSession, leaveLobby as leaveLobbyRpc } from "./lib/poolActions";
+import { DEFAULT_ROUND_TYPE, SESSION_STORAGE_KEY, type RoundType } from "./constants";
 import type { Session } from "./types";
 
 type Stage =
   | { kind: "landing" }
-  | { kind: "pool-browse"; name: string; openingCm: number }
+  | { kind: "matching"; name: string; openingCm: number; roundType: RoundType }
+  | { kind: "board"; roundType: RoundType }
   | { kind: "in-session"; session: Session };
 
 export default function App() {
@@ -44,14 +46,14 @@ export default function App() {
     setStage({ kind: "landing" });
   }
 
-  async function handleChoose(name: string, mode: "solo" | "pool", openingCm: number) {
+  async function handleChoose(name: string, mode: "solo" | "pool", openingCm: number, roundType: RoundType) {
     setError(null);
     if (mode === "pool") {
-      setStage({ kind: "pool-browse", name, openingCm });
+      setStage({ kind: "matching", name, openingCm, roundType });
       return;
     }
     try {
-      enterSession(await createSoloSession(name, openingCm));
+      enterSession(await createSoloSession(name, openingCm, roundType));
     } catch (e: any) {
       setError(e.message ?? "Could not start a solo game.");
     }
@@ -60,33 +62,54 @@ export default function App() {
   if (!loaded) return null;
 
   if (stage.kind === "landing") {
-    return <LandingScreen onChoose={handleChoose} error={error} />;
-  }
-
-  if (stage.kind === "pool-browse") {
     return (
-      <OpenPoolsScreen
-        displayName={stage.name}
-        openingCm={stage.openingCm}
-        onEntered={enterSession}
-        onBack={() => setStage({ kind: "landing" })}
+      <LandingScreen
+        onChoose={handleChoose}
+        onOpenBoard={(roundType) => setStage({ kind: "board", roundType })}
+        error={error}
       />
     );
   }
 
-  return <GameShell session={stage.session} onLeave={handleLeave} />;
+  if (stage.kind === "matching") {
+    return (
+      <MatchingScreen
+        displayName={stage.name}
+        openingCm={stage.openingCm}
+        roundType={stage.roundType}
+        onEntered={enterSession}
+        onCancel={() => setStage({ kind: "landing" })}
+      />
+    );
+  }
+
+  if (stage.kind === "board") {
+    return <AllTimeBoardScreen roundType={stage.roundType} onBack={() => setStage({ kind: "landing" })} />;
+  }
+
+  // key: moving to a different pool (e.g. a new game) starts with fresh state
+  return <GameShell key={stage.session.pool.id} session={stage.session} onLeave={handleLeave} onMerge={enterSession} />;
 }
 
-function GameShell({ session, onLeave }: { session: Session; onLeave: () => void }) {
+function GameShell({
+  session,
+  onLeave,
+  onMerge,
+}: {
+  session: Session;
+  onLeave: () => void;
+  onMerge: (session: Session) => void;
+}) {
   const { pool, players, rounds, currentRound, hostPlayerId, setPool, refetchRounds } =
     usePoolState(session.pool);
   const isHost = hostPlayerId === session.player.id;
   const isSolo = pool.max_players === 1;
+  const totalRounds = pool.total_rounds ?? 8; // pools from before round lengths existed are 8-question games
   const askedQuestionIds = rounds.map((r) => r.question_id);
 
   async function startGame() {
     if (rounds.length === 0) {
-      await createRound(pool.id, 1, askedQuestionIds);
+      await createRound(pool.id, 1, totalRounds, askedQuestionIds);
       await refetchRounds();
     }
     const { data } = await supabase
@@ -100,7 +123,7 @@ function GameShell({ session, onLeave }: { session: Session; onLeave: () => void
 
   async function advanceRound() {
     if (!currentRound) return;
-    await createRound(pool.id, currentRound.round_number + 1, askedQuestionIds);
+    await createRound(pool.id, currentRound.round_number + 1, totalRounds, askedQuestionIds);
     await refetchRounds();
   }
 
@@ -124,12 +147,9 @@ function GameShell({ session, onLeave }: { session: Session; onLeave: () => void
   };
   const playersWithMe = players.map((p) => (p.id === me.id ? { ...p, opening_height_cm: me.opening_height_cm } : p));
 
-  // Leaving the lobby. If nobody else has joined yet, close the pool so it
-  // doesn't linger in other players' "Join a pool" list.
+  // Backing out of the lobby: take me off the list (the pool closes if it's empty).
   async function leaveLobby() {
-    if (players.length <= 1) {
-      await supabase.from("pools").update({ status: "finished" }).eq("id", pool.id);
-    }
+    await leaveLobbyRpc(pool.id, me.id).catch(() => {});
     onLeave();
   }
 
@@ -138,10 +158,11 @@ function GameShell({ session, onLeave }: { session: Session; onLeave: () => void
       <LobbyScreen
         pool={pool}
         players={playersWithMe}
-        meId={me.id}
+        me={me}
         isHost={isHost}
         onStart={startGame}
         onLeave={leaveLobby}
+        onMerge={onMerge}
       />
     );
   }
@@ -155,21 +176,30 @@ function GameShell({ session, onLeave }: { session: Session; onLeave: () => void
         isHost={isHost}
         isSolo={isSolo}
         playerCount={players.length}
+        totalRounds={totalRounds}
         onAdvance={advanceRound}
         onFinish={finishGame}
-        onLeave={onLeave}
       />
     );
   }
 
   if (pool.status === "finished") {
+    // Solo players land on the all-time board; pool players see who won.
+    if (isSolo) {
+      return (
+        <AllTimeBoardScreen
+          roundType={pool.round_type ?? DEFAULT_ROUND_TYPE}
+          finished={{ poolId: pool.id, playerId: me.id }}
+          onPlayAgain={onLeave}
+        />
+      );
+    }
     return (
       <LeaderboardScreen
         poolId={pool.id}
-        poolCode={pool.code}
         players={playersWithMe}
         meId={me.id}
-        isSolo={isSolo}
+        totalRounds={totalRounds}
         onPlayAgain={onLeave}
       />
     );

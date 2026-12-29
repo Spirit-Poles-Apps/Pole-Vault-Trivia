@@ -31,7 +31,10 @@ export function useLeaderboard(poolId: string | undefined) {
       )
       .subscribe();
 
+    const poll = setInterval(refetch, 3000); // safety net if a live update is missed
+
     return () => {
+      clearInterval(poll);
       supabase.removeChannel(channel);
     };
   }, [poolId, refetch]);

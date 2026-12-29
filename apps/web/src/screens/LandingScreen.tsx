@@ -1,12 +1,31 @@
 import { useState } from "react";
 import { Frame } from "../components/Frame";
 import { HeightPicker } from "../components/HeightPicker";
-import { OPENING_DEFAULT_CM, OPENING_STORAGE_KEY } from "../constants";
+import { RoundTypePicker } from "../components/RoundTypePicker";
+import {
+  DEFAULT_ROUND_TYPE,
+  OPENING_DEFAULT_CM,
+  OPENING_STORAGE_KEY,
+  ROUND_TYPES,
+  ROUND_TYPE_ORDER,
+  ROUND_TYPE_STORAGE_KEY,
+  type RoundType,
+} from "../constants";
 import { clampOpening } from "../lib/height";
 
 interface LandingScreenProps {
-  onChoose: (name: string, mode: "solo" | "pool", openingCm: number) => void;
+  onChoose: (name: string, mode: "solo" | "pool", openingCm: number, roundType: RoundType) => void;
+  onOpenBoard: (roundType: RoundType) => void;
   error?: string | null;
+}
+
+function savedRoundType(): RoundType {
+  try {
+    const raw = localStorage.getItem(ROUND_TYPE_STORAGE_KEY) as RoundType | null;
+    return raw && ROUND_TYPE_ORDER.includes(raw) ? raw : DEFAULT_ROUND_TYPE;
+  } catch {
+    return DEFAULT_ROUND_TYPE;
+  }
 }
 
 function savedOpening(): number {
@@ -18,9 +37,10 @@ function savedOpening(): number {
   }
 }
 
-export function LandingScreen({ onChoose, error: outerError }: LandingScreenProps) {
+export function LandingScreen({ onChoose, onOpenBoard, error: outerError }: LandingScreenProps) {
   const [name, setName] = useState("");
   const [opening, setOpening] = useState(savedOpening);
+  const [roundType, setRoundType] = useState<RoundType>(savedRoundType);
   const [error, setError] = useState<string | null>(null);
 
   function pickOpening(cm: number) {
@@ -33,10 +53,19 @@ export function LandingScreen({ onChoose, error: outerError }: LandingScreenProp
     }
   }
 
+  function pickRoundType(t: RoundType) {
+    setRoundType(t);
+    try {
+      localStorage.setItem(ROUND_TYPE_STORAGE_KEY, t);
+    } catch {
+      /* fine without it */
+    }
+  }
+
   function handle(mode: "solo" | "pool") {
     if (!name.trim()) return setError("Enter your name to start.");
     setError(null);
-    onChoose(name.trim(), mode, opening);
+    onChoose(name.trim(), mode, opening, roundType);
   }
 
   return (
@@ -51,7 +80,9 @@ export function LandingScreen({ onChoose, error: outerError }: LandingScreenProp
         </h1>
       </div>
 
-      <HeightPicker value={opening} onChange={pickOpening} />
+      <RoundTypePicker value={roundType} onChange={pickRoundType} />
+
+      <HeightPicker value={opening} onChange={pickOpening} totalRounds={ROUND_TYPES[roundType].questions} />
 
       <div>
         <label htmlFor="player-name" className="label">
@@ -83,6 +114,9 @@ export function LandingScreen({ onChoose, error: outerError }: LandingScreenProp
           Solo
         </button>
       </div>
+      <button className="btn-link" onClick={() => onOpenBoard(roundType)}>
+        All-time board →
+      </button>
     </Frame>
   );
 }

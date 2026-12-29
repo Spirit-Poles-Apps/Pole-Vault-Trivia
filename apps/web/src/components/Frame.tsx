@@ -10,6 +10,8 @@ interface FrameProps {
   ticker?: boolean;
   /** Shows a "Home" button in the top bar that returns to the start screen. */
   onHome?: () => void;
+  /** Text on that button (default "Home"). */
+  homeLabel?: string;
   children: ReactNode;
 }
 
@@ -23,14 +25,14 @@ const TICKER_ITEMS = [
 ];
 
 /** Shared screen chrome: broadcast bug on top, optional fact ticker below. */
-export function Frame({ badge = "Live", still, right, ticker, onHome, children }: FrameProps) {
+export function Frame({ badge = "Live", still, right, ticker, onHome, homeLabel = "Home", children }: FrameProps) {
   return (
     <div className="app">
       <header className="bug">
         <span className="bug-left">
           {onHome && (
             <button type="button" className="home-btn" onClick={onHome} aria-label="Back to home screen">
-              ← Home
+              ← {homeLabel}
             </button>
           )}
           <span className={still ? "live still" : "live"}>{badge}</span>

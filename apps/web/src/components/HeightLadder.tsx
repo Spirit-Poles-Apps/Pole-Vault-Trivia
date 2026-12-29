@@ -1,16 +1,17 @@
-import { BAR_RAISE_CM, TOTAL_ROUNDS } from "../constants";
+import { BAR_RAISE_CM } from "../constants";
 import { fmtHeight } from "../lib/height";
 
 interface HeightLadderProps {
   openingCm: number;
   clears: number;
+  totalRounds: number;
 }
 
 /** Horizontal meter from the player's opener to a perfect-game finish. */
-export function HeightLadder({ openingCm, clears }: HeightLadderProps) {
-  const maxCm = openingCm + TOTAL_ROUNDS * BAR_RAISE_CM;
+export function HeightLadder({ openingCm, clears, totalRounds }: HeightLadderProps) {
+  const maxCm = openingCm + totalRounds * BAR_RAISE_CM;
   const nowCm = openingCm + clears * BAR_RAISE_CM;
-  const pct = Math.min(100, (clears / TOTAL_ROUNDS) * 100);
+  const pct = Math.min(100, (clears / totalRounds) * 100);
   const labelPct = Math.min(92, Math.max(8, pct));
 
   return (

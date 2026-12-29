@@ -10,7 +10,6 @@ import {
   OPENING_DEFAULT_CM,
   REVEAL_MS,
   SECONDS_BY_DIFFICULTY,
-  TOTAL_ROUNDS,
   difficultyForRound,
 } from "../constants";
 import { barHeight, fmtHeight, ordinal } from "../lib/height";
@@ -24,12 +23,14 @@ interface QuestionScreenProps {
   isHost: boolean;
   isSolo: boolean;
   playerCount: number;
+  /** Questions in this game (8, 15 or 20). */
+  totalRounds: number;
   onAdvance: () => Promise<void>;
   onFinish: () => Promise<void>;
-  onLeave: () => void;
 }
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
+const HOST_GONE_MS = 8000;
 const LEVEL_LABEL = { easy: "Easy", medium: "Medium", hard: "Expert" } as const;
 
 /** Same shuffle for everyone in a round (seeded by round id), new order every round. */
@@ -52,9 +53,9 @@ export function QuestionScreen({
   isHost,
   isSolo,
   playerCount,
+  totalRounds,
   onAdvance,
   onFinish,
-  onLeave,
 }: QuestionScreenProps) {
   const [question, setQuestion] = useState<QuestionPublic | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function QuestionScreen({
   const [reveal, setReveal] = useState<{ roundId: string; choice: string } | null>(null);
   const [marks, setMarks] = useState<Record<number, Mark>>(() => loadAttempts(poolId, player.id));
   const { rows, refetch: refetchBoard } = useLeaderboard(poolId);
-  const level = question?.difficulty ?? difficultyForRound(round.round_number);
+  const level = question?.difficulty ?? difficultyForRound(round.round_number, totalRounds);
   const totalSeconds = SECONDS_BY_DIFFICULTY[level];
   const choices = useMemo(
     () => (question ? shuffled(question.choices, round.id) : []),
@@ -86,6 +87,24 @@ export function QuestionScreen({
   const me = meIndex >= 0 ? ranked[meIndex] : undefined;
   const clears = Number(me?.correct_answers ?? 0);
   const points = Number(me?.total_points ?? 0);
+
+  // Once a game has started there's no way out: no home button, and a warning
+  // if the browser is closed or the Back button is pressed. (Refreshing is
+  // fine: the game picks up where it left off.)
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const stay = () => history.pushState(null, "", location.href);
+    history.pushState(null, "", location.href);
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("popstate", stay);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("popstate", stay);
+    };
+  }, []);
 
   // Load this round's question fresh each time round.id changes
   useEffect(() => {
@@ -135,7 +154,7 @@ export function QuestionScreen({
     }
   }
 
-  const isLastRound = round.round_number >= TOTAL_ROUNDS;
+  const isLastRound = round.round_number >= totalRounds;
   // Checked against the clock too, so a new round never inherits "time's up"
   // from the previous one for a split second.
   const roundOver = secondsLeft === 0 && Date.now() >= new Date(round.ends_at).getTime();
@@ -193,7 +212,13 @@ export function QuestionScreen({
   //    host's device creates the next round and everyone follows.
   const everyoneAnswered = !isSolo && playerCount > 0 && answeredCount >= playerCount;
   const answeredThisRound = result?.roundId === round.id;
-  const readyToMove = isSolo ? answeredThisRound || roundOver : isHost && (everyoneAnswered || roundOver);
+  // If the host's device has gone quiet, anyone else moves things along once
+  // the round has been over for a few seconds (the database keeps just one
+  // copy of each round, so it can't double up).
+  const hostSeemsGone = roundOver && Date.now() > new Date(round.ends_at).getTime() + HOST_GONE_MS;
+  const readyToMove = isSolo
+    ? answeredThisRound || roundOver
+    : (isHost && (everyoneAnswered || roundOver)) || hostSeemsGone;
 
   useEffect(() => {
     if (!readyToMove || advancedFor.current === round.id) return;
@@ -232,25 +257,17 @@ export function QuestionScreen({
       out.push({ cm: h, mark: m ?? "X" });
       if (m === "O") h += BAR_RAISE_CM;
     }
-    if (round.round_number < TOTAL_ROUNDS) out.push({ cm: h, mark: "–", next: true });
+    if (round.round_number < totalRounds) out.push({ cm: h, mark: "–", next: true });
     return out.slice(-5);
-  }, [marks, opening, round.round_number]);
+  }, [marks, opening, round.round_number, totalRounds]);
 
   const bar = barHeight(opening, clears);
 
   return (
     <Frame
-      onHome={() => {
-        const msg = isSolo
-          ? "Leave this game and go back to the home screen?"
-          : isHost
-          ? "Leave this game? You're the host, so the other players' game may stall."
-          : "Leave this game and go back to the home screen?";
-        if (window.confirm(msg)) onLeave();
-      }}
       right={
         <>
-          Attempt <b>{round.round_number}</b> of {TOTAL_ROUNDS}
+          Attempt <b>{round.round_number}</b> of {totalRounds}
         </>
       }
     >
@@ -262,7 +279,7 @@ export function QuestionScreen({
         <TimerRing secondsLeft={secondsLeft} total={totalSeconds} />
       </div>
 
-      <HeightLadder openingCm={opening} clears={clears} />
+      <HeightLadder openingCm={opening} clears={clears} totalRounds={totalRounds} />
 
       <div className="lower">
         <p className="kicker">
