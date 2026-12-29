@@ -1,8 +1,10 @@
 import { supabase } from "../supabaseClient";
 import {
+  BAR_RAISE_CM,
   POOL_AUTO_MAX_PLAYERS,
   ROUND_TYPES,
   SECONDS_BY_DIFFICULTY,
+  difficultyForHeight,
   difficultyForRound,
   type Difficulty,
   type RoundType,
@@ -134,12 +136,28 @@ function pick<T extends { difficulty: string }>(list: T[], want: string): T[] | 
 }
 
 /** Pick an unused question at the right difficulty for this round. */
+/**
+ * The bar height the next question should match: each player's opening height
+ * plus 15 cm per right answer so far. Solo uses that one player; in pool play
+ * (everyone gets the same question) it is the average across the pool.
+ */
+async function currentBarCm(poolId: string): Promise<number | null> {
+  const [{ data: ps }, { data: lb }] = await Promise.all([
+    supabase.from("players").select("id, opening_height_cm").eq("pool_id", poolId),
+    supabase.from("leaderboard").select("player_id, correct_answers").eq("pool_id", poolId),
+  ]);
+  if (!ps || ps.length === 0) return null;
+  const clears = new Map((lb ?? []).map((r) => [r.player_id as string, Number(r.correct_answers)]));
+  const bars = ps.map(
+    (p) => (p.opening_height_cm ?? 240) + (clears.get(p.id as string) ?? 0) * BAR_RAISE_CM
+  );
+  return bars.reduce((a, b) => a + b, 0) / bars.length;
+}
+
 export async function pickNextQuestion(
-  roundNumber: number,
-  totalRounds: number,
+  want: Difficulty,
   excludeIds: string[] = []
 ): Promise<{ id: string; difficulty: Difficulty }> {
-  const want = difficultyForRound(roundNumber, totalRounds);
   const { data, error } = await supabase.from("questions_public").select("id, difficulty");
   if (error || !data || data.length === 0) throw new Error("No questions available.");
   // Never repeat inside a game. Across games on this device, prefer questions
@@ -166,7 +184,9 @@ export async function createRound(
   totalRounds: number,
   excludeIds: string[] = []
 ) {
-  const q = await pickNextQuestion(roundNumber, totalRounds, excludeIds);
+  const bar = await currentBarCm(poolId);
+  const want = bar === null ? difficultyForRound(roundNumber, totalRounds) : difficultyForHeight(bar);
+  const q = await pickNextQuestion(want, excludeIds);
   const endsAt = new Date(Date.now() + SECONDS_BY_DIFFICULTY[q.difficulty] * 1000).toISOString();
   await supabase.from("rounds").insert({
     pool_id: poolId,

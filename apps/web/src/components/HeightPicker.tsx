@@ -1,5 +1,7 @@
 import {
   BAR_RAISE_CM,
+  LEVEL_EASY_MAX_CM,
+  LEVEL_MIX_MAX_CM,
   OPENING_MAX_CM,
   OPENING_MIN_CM,
   OPENING_PRESETS,
@@ -61,6 +63,22 @@ export function HeightPicker({ value, onChange, totalRounds }: HeightPickerProps
             <b>{fmtHeight(p.cm)}</b>
           </button>
         ))}
+      </div>
+
+      <div className="level-guide" role="group" aria-label="How your opening height sets question difficulty">
+        <p className="label">Your height sets the questions</p>
+        <ul>
+          <li className={value <= LEVEL_EASY_MAX_CM ? "on" : ""}>
+            <b>Up to {fmtHeight(LEVEL_EASY_MAX_CM)} m</b> Easy questions
+          </li>
+          <li className={value > LEVEL_EASY_MAX_CM && value <= LEVEL_MIX_MAX_CM ? "on" : ""}>
+            <b>{fmtHeight(LEVEL_EASY_MAX_CM + OPENING_STEP_CM)} to {fmtHeight(LEVEL_MIX_MAX_CM)} m</b> Mix of easy and medium
+          </li>
+          <li className={value > LEVEL_MIX_MAX_CM ? "on" : ""}>
+            <b>Above {fmtHeight(LEVEL_MIX_MAX_CM)} m</b> Medium, then more expert as the bar rises
+          </li>
+        </ul>
+        <p className="picker-note">Start higher for tougher questions. Every right answer raises your bar and the difficulty.</p>
       </div>
 
       <p className="picker-note">

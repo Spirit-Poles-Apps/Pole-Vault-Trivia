@@ -31,6 +31,24 @@ export function difficultyForRound(roundNumber: number, totalRounds: number = 8)
   return "medium";
 }
 
+/**
+ * Question level follows the bar height (not the question number):
+ *   up to 2.50 m        all easy
+ *   2.51 m to 4.50 m    random mix of easy and medium
+ *   above 4.50 m        medium, with expert questions becoming steadily more
+ *                       likely until they are certain at 5.40 m and up
+ */
+export const LEVEL_EASY_MAX_CM = 250;
+export const LEVEL_MIX_MAX_CM = 450;
+export const LEVEL_ALL_HARD_CM = 540;
+
+export function difficultyForHeight(barCm: number, rand: number = Math.random()): Difficulty {
+  if (barCm <= LEVEL_EASY_MAX_CM) return "easy";
+  if (barCm <= LEVEL_MIX_MAX_CM) return rand < 0.5 ? "easy" : "medium";
+  const hardChance = Math.min(1, (barCm - LEVEL_MIX_MAX_CM) / (LEVEL_ALL_HARD_CM - LEVEL_MIX_MAX_CM));
+  return rand < hardChance ? "hard" : "medium";
+}
+
 /** Pause after a right answer before the next question. */
 export const REVEAL_MS = 1400;
 /** Longer pause after a miss or time-out, so players can read the correct answer. */
